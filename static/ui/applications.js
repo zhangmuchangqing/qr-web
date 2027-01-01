@@ -53,7 +53,7 @@
   function blockFields(b) {
     var keys = Object.keys(b.data);
     if (!keys.length) return '<div class="muted">该模块无需配置</div>';
-    return keys.map(function (k) {
+    var html = keys.map(function (k) {
       var isLong = (b.kind === 'text' || b.kind === 'table' || k === 'caption');
       return '<div class="field"><label>' + k + '</label>' +
         (isLong
@@ -61,6 +61,11 @@
           : '<input class="input" data-bi="' + b.__i + '" data-bk="' + k + '" value="' + UI.esc(b.data[k] || '') + '">') +
         '</div>';
     }).join('');
+    if (b.kind === 'image') {
+      html += '<div class="field"><label>本地上传（上传后自动填充图片地址）</label>' +
+        '<input type="file" accept="image/*" data-upimg="' + b.__i + '"></div>';
+    }
+    return html;
   }
 
   function renderBlocks() {
@@ -87,6 +92,30 @@
       input.addEventListener('input', function () {
         var i = parseInt(input.getAttribute('data-bi'), 10);
         state.blocks[i].data[input.getAttribute('data-bk')] = input.value;
+      });
+    });
+
+    host.querySelectorAll('[data-upimg]').forEach(function (input) {
+      input.addEventListener('change', function () {
+        var i = parseInt(input.getAttribute('data-upimg'), 10);
+        var file = input.files && input.files[0];
+        if (!file) return;
+        var label = input.closest('.field').querySelector('label');
+        label.textContent = '上传中…';
+        var fd = new FormData();
+        fd.append('file', file);
+        fetch('/api/upload', { method: 'POST', body: fd })
+          .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+          .then(function (res) {
+            if (!res.ok || !res.j.success) throw new Error(res.j.error || '上传失败');
+            state.blocks[i].data.src = res.j.url;
+            UI.toast('图片已上传');
+            renderBlocks();
+          })
+          .catch(function (e) {
+            label.textContent = '本地上传（上传后自动填充图片地址）';
+            UI.toast(e.message || '上传失败', 'err');
+          });
       });
     });
     host.querySelectorAll('[data-remove]').forEach(function (btn) {

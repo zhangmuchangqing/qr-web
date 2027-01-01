@@ -150,9 +150,13 @@ def add_security_headers(response):
     """
     for k, v in [('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0'),
                  ('Pragma', 'no-cache'), ('Expires', '0'),
-                 ('X-Content-Type-Options', 'nosniff'), ('X-Frame-Options', 'DENY'),
+                 ('X-Content-Type-Options', 'nosniff'),
                  ('X-XSS-Protection', '1; mode=block')]:
         response.headers[k] = v
+    # 允许应用卡片/发布预览的 iframe 嵌入（CSP 优先于 X-Frame-Options）
+    response.headers['Content-Security-Policy'] = \
+        "frame-ancestors 'self' https://*.workbuddy.host https://*.workbuddy.cn"
+    response.headers['X-Frame-Options'] = 'SAMEORIGIN'
     return response
 
 # ============ 全局错误处理 ============
