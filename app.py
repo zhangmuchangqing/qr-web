@@ -250,4 +250,4 @@ def my_space_page():
 if __name__ == '__main__':
     logger.info(f"智码云启动中... (debug={Config.DEBUG})")
     # host='0.0.0.0' 表示监听所有网络接口，允许局域网内其他设备访问
-    app.run(debug=Config.DEBUG, host='0.0.0.0', port=5000)
+    app.run(debug=Config.DEBUG, host='0.0.0.0', port=int(os.environ.get('PORT', '5000')))

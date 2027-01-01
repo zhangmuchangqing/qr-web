@@ -192,7 +192,7 @@ class WifiType(QRTypeBuilder):
         parts = [f'T:{security}', f'S:{ssid}']
         if security != 'NOPASS':
             parts.append(f"P:{escape_wifi(f.get('password') or '')}")
-        parts.append(f'H:{str(_as_bool(f.get('hidden'))).lower()}')
+        parts.append("H:%s" % str(_as_bool(f.get('hidden'))).lower())
         return 'WIFI:' + ';'.join(parts) + ';;'
 
 
