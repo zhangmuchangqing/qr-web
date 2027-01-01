@@ -83,7 +83,9 @@ pip install -r requirements.txt
 python app.py          # 默认 0.0.0.0:5000
 ```
 
-打开 `http://127.0.0.1:5000/`，注册账号后即可进入 `/dashboard`。
+打开 `http://127.0.0.1:5000/` 即直接进入工作台。
+
+> 产品为**免登录纯工具模式**：所有访客自动使用同一个默认工作区，无需注册登录；数据为公开共享，请勿在此存放敏感信息。
 
 调试模式：`FLASK_DEBUG=1 python app.py`。
 
@@ -163,7 +165,7 @@ qr-analysis/
 - 扫码页的表单提交复用会话 CSRF 令牌，公开访问不绕过校验。
 - 会话 Cookie 设置 `HttpOnly` / `SameSite=Lax`，非本地环境启用 `Secure`。
 - 统一安全响应头（`X-Content-Type-Options`、`X-Frame-Options`、`X-XSS-Protection`、`Cache-Control`）。
-- 权限：写操作（创建 / 修改 / 删除 / 状态）按角色校验，`viewer` 只读。
+- 纯工具模式：访客自动以默认工作区身份使用；组织隔离与角色机制保留，供多租户部署时启用。
 - 文件上传按扩展名白名单校验并防路径穿越；SQL 全部使用参数化查询。
 
 ## 数据兼容

@@ -21,13 +21,4 @@
       .then(function () { UI.toast('语言已切换'); })
       .catch(function (e) { UI.toast(e.message, 'err'); });
   });
-
-  el('st-logout').addEventListener('click', function () {
-    UI.confirm('确定退出当前账号吗？', '退出').then(function (ok) {
-      if (!ok) return;
-      UI.api('/api/auth/logout', { method: 'POST', body: {} })
-        .then(function () { location.href = '/'; })
-        .catch(function (e) { UI.toast(e.message, 'err'); });
-    });
-  });
 })();

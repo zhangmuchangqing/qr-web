@@ -284,8 +284,9 @@ class TestFileUpload(unittest.TestCase):
     def test_download_requires_login_and_org(self):
         self.db_exec("UPDATE upload_files SET status='expired'")
         up = self.upload_ok('p.png', PNG)
+        # 纯工具模式：匿名访客自动挂载默认工作区（org 1），可下载本组织附件
         anon = self.app.test_client()
-        self.assertEqual(anon.get('/api/form-uploads/%d/download' % up['id']).status_code, 401)
+        self.assertEqual(anon.get('/api/form-uploads/%d/download' % up['id']).status_code, 200)
 
         # 其他组织
         conn = sqlite3.connect(self.db)

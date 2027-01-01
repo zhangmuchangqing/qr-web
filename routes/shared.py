@@ -142,27 +142,46 @@ def _normalize_locale(locale):
 
 # ============ 装饰器：认证和权限 ============
 
-def login_required(f):
-    """统一认证装饰器，避免每个路由重复写认证检查
-    如果用户未登录（session 中没有 user_id），直接返回 401 未登录错误
-    如果已登录，继续执行目标路由函数
+def ensure_default_session():
+    """纯工具模式：访客未登录时自动挂载默认工作区会话。
+
+    单租户共享：所有访客以默认组织的默认账号身份使用，无需注册登录。
     """
+    if 'user_id' in session:
+        return
+    with get_db() as conn:
+        c = conn.cursor()
+        c.execute('SELECT id, username, org_id, role_type FROM users ORDER BY id LIMIT 1')
+        row = c.fetchone()
+        if not row:
+            c.execute("INSERT INTO organizations (name) VALUES ('默认工作区')")
+            org_id = c.lastrowid
+            c.execute('''INSERT INTO users (username, email, password_hash, org_id, role_type)
+                         VALUES ('访客', 'guest@local', ?, ?, 'org_admin')''',
+                      (secrets.token_hex(24), org_id))
+            row = {'id': c.lastrowid, 'username': '访客', 'org_id': org_id, 'role_type': 'org_admin'}
+        conn.commit()
+    session['user_id'] = row['id']
+    session['org_id'] = row['org_id']
+    session['username'] = row['username']
+    session['role'] = 'org_admin'
+    session.permanent = True
+
+
+def login_required(f):
+    """纯工具模式：不再要求登录，自动挂载默认工作区会话。"""
     @wraps(f)
     def decorated(*args, **kwargs):
-        if 'user_id' not in session:
-            return jsonify({'error': _t('auth.sessionExpired', '未登录')}), 401
+        ensure_default_session()
         return f(*args, **kwargs)
     return decorated
 
 
 def login_required_page(f):
-    """页面路由认证装饰器
-    如果用户未登录，重定向到首页；已登录则继续执行
-    """
+    """纯工具模式：不再要求登录，自动挂载默认工作区会话。"""
     @wraps(f)
     def decorated(*args, **kwargs):
-        if 'user_id' not in session:
-            return redirect('/')
+        ensure_default_session()
         return f(*args, **kwargs)
     return decorated
 
@@ -284,9 +303,8 @@ def require_permission(permission):
     def decorator(f):
         @wraps(f)
         def decorated(*args, **kwargs):
-            if 'user_id' not in session:
-                return jsonify({'error': _t('auth.sessionExpired', '未登录')}), 401
-            role = session.get('role', 'viewer')  # 从 session 获取当前用户角色
+            ensure_default_session()
+            role = session.get('role', 'org_admin')  # 纯工具模式：默认组织管理员
             perms = ROLES.get(role, {}).get('permissions', [])  # 获取该角色的所有权限
             # 如果不是 '*'（所有权限）且目标权限不在列表中，拒绝访问
             if '*' not in perms and permission not in perms:

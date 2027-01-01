@@ -192,13 +192,10 @@ init_db()
 
 @app.route('/')
 def index():
-    """首页路由
-    如果用户已登录，显示管理后台首页（index.html）
-    如果用户未登录，显示营销落地页（home.html）
-    """
-    if 'user_id' in session:
-        return render_template('index.html')
-    return render_template('home.html')
+    """纯工具模式：直接进入工作台"""
+    from routes.shared import ensure_default_session
+    ensure_default_session()
+    return redirect('/dashboard')
 
 @app.route('/app')
 @login_required_page
