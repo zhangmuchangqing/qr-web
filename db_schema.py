@@ -1042,6 +1042,68 @@ def init_db():
             FOREIGN KEY(user_id) REFERENCES users(id)
         )''')
 
+        # 46. code_content：活码内容模块（草稿 + 已发布）
+        c.execute('''CREATE TABLE IF NOT EXISTS code_content (
+            qrcode_id INTEGER PRIMARY KEY,
+            draft_json TEXT,
+            blocks_json TEXT,
+            published_at TIMESTAMP,
+            updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            updated_by INTEGER,
+            FOREIGN KEY(qrcode_id) REFERENCES qrcodes(id)
+        )''')
+
+        # 47. code_statuses：可配置的业务状态（每个组织独立）
+        c.execute('''CREATE TABLE IF NOT EXISTS code_statuses (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            org_id INTEGER NOT NULL,
+            name TEXT NOT NULL,
+            color TEXT DEFAULT '#737373',
+            sort_order INTEGER DEFAULT 0,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE(org_id, name)
+        )''')
+        c.execute('CREATE INDEX IF NOT EXISTS idx_code_statuses_org ON code_statuses(org_id)')
+
+        # 48. code_events：二维码动态数据 / 时间线
+        c.execute('''CREATE TABLE IF NOT EXISTS code_events (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            qrcode_id INTEGER NOT NULL,
+            org_id INTEGER,
+            kind TEXT NOT NULL,
+            title TEXT,
+            detail TEXT,
+            meta_json TEXT,
+            actor_id INTEGER,
+            actor_name TEXT,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY(qrcode_id) REFERENCES qrcodes(id)
+        )''')
+        c.execute('CREATE INDEX IF NOT EXISTS idx_code_events_qrcode ON code_events(qrcode_id, created_at DESC)')
+
+        # 49. code_forms：二维码与表单的多对多关联
+        c.execute('''CREATE TABLE IF NOT EXISTS code_forms (
+            qrcode_id INTEGER NOT NULL,
+            form_id INTEGER NOT NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            PRIMARY KEY(qrcode_id, form_id),
+            FOREIGN KEY(qrcode_id) REFERENCES qrcodes(id),
+            FOREIGN KEY(form_id) REFERENCES forms(id)
+        )''')
+
+        # 50. batch_templates：批量生码模板（可复用）
+        c.execute('''CREATE TABLE IF NOT EXISTS batch_templates (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            org_id INTEGER NOT NULL,
+            name TEXT NOT NULL,
+            kind TEXT DEFAULT 'static',
+            columns_json TEXT,
+            style_json TEXT,
+            created_by INTEGER,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY(org_id) REFERENCES organizations(id)
+        )''')
+
         conn.commit()
 
     logger.info("数据库初始化完成（所有表和索引已就绪）")

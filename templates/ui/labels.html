@@ -1,0 +1,38 @@
+{% extends "ui/base.html" %}
+{% block title %}标签打印 · 智码云{% endblock %}
+{% block crumb %}二维码 / 标签打印{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>标签打印</h1>
+    <p>按纸张尺寸排版，导出可直接打印的 PDF</p>
+  </div>
+  <div class="head-actions">
+    <button class="btn btn-primary" id="lb-generate">生成 PDF</button>
+  </div>
+</div>
+
+<div class="grid grid-2">
+  <div class="card">
+    <div class="card-title">选择二维码</div>
+    <div id="lb-list" class="muted">加载中…</div>
+  </div>
+  <div class="card">
+    <div class="card-title">版式</div>
+    <div class="field-row">
+      <div class="field"><label>纸张宽度（mm）</label><input class="input" id="lb-pw" value="210"></div>
+      <div class="field"><label>纸张高度（mm）</label><input class="input" id="lb-ph" value="297"></div>
+      <div class="field"><label>页边距（mm）</label><input class="input" id="lb-margin" value="10"></div>
+      <div class="field"><label>列数</label><input class="input" id="lb-cols" value="3"></div>
+      <div class="field"><label>横向间距（mm）</label><input class="input" id="lb-gx" value="4"></div>
+      <div class="field"><label>纵向间距（mm）</label><input class="input" id="lb-gy" value="6"></div>
+      <div class="field"><label>二维码尺寸（mm）</label><input class="input" id="lb-qr" value="30"></div>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <label class="row" style="gap:6px"><input type="checkbox" id="lb-title" checked> 显示标题</label>
+      <label class="row" style="gap:6px"><input type="checkbox" id="lb-code"> 显示编号</label>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="/static/ui/labels.js"></script>{% endblock %}

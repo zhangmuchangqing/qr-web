@@ -1,0 +1,21 @@
+{% extends "ui/base.html" %}
+{% block title %}团队协作 · 智码云{% endblock %}
+{% block crumb %}团队协作{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>团队协作</h1>
+    <p>成员、部门、角色与操作日志</p>
+  </div>
+  <div class="head-actions"><a class="btn" href="/api/org/export">导出组织架构</a></div>
+</div>
+<div class="grid grid-2">
+  <div class="card"><div class="card-title">成员</div><div id="tm-members"></div></div>
+  <div class="card"><div class="card-title">部门</div><div id="tm-depts"></div></div>
+</div>
+<div class="grid grid-2 mt">
+  <div class="card"><div class="card-title">角色与权限</div><div id="tm-roles"></div></div>
+  <div class="card"><div class="card-title">操作日志</div><div id="tm-audit"></div></div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="/static/ui/team.js"></script>{% endblock %}

@@ -1,0 +1,31 @@
+{% extends "ui/base.html" %}
+{% block title %}数据中心 · 智码云{% endblock %}
+{% block crumb %}数据中心{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>数据中心</h1>
+    <p>扫码、表单提交、状态与业务量的真实统计</p>
+  </div>
+  <div class="head-actions">
+    <select class="select" id="range" style="max-width:140px">
+      <option value="7">最近 7 天</option>
+      <option value="30">最近 30 天</option>
+      <option value="90">最近 90 天</option>
+    </select>
+    <button class="btn" id="export-csv">导出概览 CSV</button>
+  </div>
+</div>
+
+<div class="grid grid-2" id="an-totals"></div>
+<div class="card mt"><div class="card-title">扫码趋势</div><div id="an-trend" style="padding-top:8px"></div></div>
+<div class="grid grid-2 mt">
+  <div class="card"><div class="card-title">二维码使用排行</div><div id="an-top"></div></div>
+  <div class="card"><div class="card-title">状态分布</div><div id="an-status"></div></div>
+</div>
+<div class="grid grid-2 mt">
+  <div class="card"><div class="card-title">表单提交</div><div id="an-forms"></div></div>
+  <div class="card"><div class="card-title">工单 / 巡检</div><div id="an-ops"></div></div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="/static/ui/analytics.js"></script>{% endblock %}

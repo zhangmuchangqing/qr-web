@@ -1,0 +1,24 @@
+{% extends "ui/base.html" %}
+{% block title %}应用搭建 · 智码云{% endblock %}
+{% block crumb %}应用搭建{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>应用搭建</h1>
+    <p>为活码配置内容模块、表单与状态，扫码者看到的就是这些</p>
+  </div>
+  <div class="head-actions">
+    <select class="select" id="code-select" style="max-width:260px"></select>
+  </div>
+</div>
+
+<div class="row" style="margin-bottom:16px">
+  <button class="btn btn-sm" data-tab="editor">内容编辑器</button>
+  <button class="btn btn-sm" data-tab="forms">表单</button>
+  <button class="btn btn-sm" data-tab="statuses">状态管理</button>
+  <button class="btn btn-sm" data-tab="timeline">动态数据</button>
+</div>
+
+<div id="panel"></div>
+{% endblock %}
+{% block scripts %}<script src="/static/ui/applications.js"></script>{% endblock %}

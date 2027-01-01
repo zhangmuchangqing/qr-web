@@ -1,0 +1,52 @@
+{% extends "ui/base.html" %}
+{% block title %}工作台 · 智码云{% endblock %}
+{% block crumb %}工作台{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>工作台</h1>
+    <p>查看当前业务状态，继续未完成的工作</p>
+  </div>
+  <div class="head-actions">
+    <a class="btn" href="/generator">快速生成</a>
+    <a class="btn btn-primary" href="/codes?new=1">新建二维码</a>
+  </div>
+</div>
+
+<div class="grid grid-4" id="ov-stats"></div>
+
+<div class="grid grid-2 mt">
+  <div class="card">
+    <div class="card-title">最近创建</div>
+    <div id="ov-recent"></div>
+  </div>
+  <div class="card">
+    <div class="card-title">最近动态</div>
+    <div id="ov-activity"></div>
+  </div>
+</div>
+
+<div class="grid grid-2 mt">
+  <div class="card">
+    <div class="card-title">待处理任务</div>
+    <div id="ov-todos"></div>
+  </div>
+  <div class="card">
+    <div class="card-title">异常提醒</div>
+    <div id="ov-alerts"></div>
+  </div>
+</div>
+
+<div class="card mt">
+  <div class="card-title">快捷入口</div>
+  <div class="row">
+    <a class="btn btn-sm" href="/codes">二维码列表</a>
+    <a class="btn btn-sm" href="/applications">应用搭建</a>
+    <a class="btn btn-sm" href="/business">业务管理</a>
+    <a class="btn btn-sm" href="/analytics">数据中心</a>
+    <a class="btn btn-sm" href="/labels">标签打印</a>
+    <a class="btn btn-sm" href="/team">团队协作</a>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="/static/ui/dashboard.js"></script>{% endblock %}

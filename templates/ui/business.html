@@ -1,0 +1,17 @@
+{% extends "ui/base.html" %}
+{% block title %}业务管理 · 智码云{% endblock %}
+{% block crumb %}业务管理{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>业务管理</h1>
+    <p>资产、巡检、工单：围绕二维码沉淀的业务数据</p>
+  </div>
+  <div class="head-actions"><a class="btn" href="/api/assets?format=csv" id="export-assets">导出资产</a></div>
+</div>
+<div class="grid grid-4" id="bs-stats"></div>
+<div class="card mt"><div class="card-title">资产</div><div id="bs-assets"></div></div>
+<div class="card"><div class="card-title">工单</div><div id="bs-workorders"></div></div>
+<div class="card"><div class="card-title">表单</div><div id="bs-forms"></div></div>
+{% endblock %}
+{% block scripts %}<script src="/static/ui/business.js"></script>{% endblock %}

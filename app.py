@@ -66,12 +66,13 @@ from routes.open_api import open_api_bp       # 开放平台：API Key、JWT、O
 from routes.file_mgr import file_bp           # 文件管理：上传、下载、文件库
 from routes.admin import admin_bp             # 管理后台：用户管理、审计日志
 from routes.qrkit.api import qrkit_bp          # 二维码内核：新一代生成引擎(P0)
+from routes.product import product_bp           # 产品层：七个一级模块的页面与业务 API
 
 # ============ 注册所有蓝图到 Flask 应用 ============
 # 将每个功能模块的蓝图注册到应用中，使其路由生效
 for bp in [auth_bp, qr_management_bp, form_bp, workorder_bp, asset_bp, inspection_bp,
            department_bp, notification_bp, workflow_bp, subscription_bp,
-           workspace_bp, open_api_bp, file_bp, admin_bp, qrkit_bp]:
+           workspace_bp, open_api_bp, file_bp, admin_bp, qrkit_bp, product_bp]:
     app.register_blueprint(bp)
 
 # ============ 上下文处理器：注入国际化信息到所有模板 ============
@@ -214,7 +215,7 @@ def generator_page():
 @login_required_page
 def dashboard():
     """仪表盘页面（需要登录）"""
-    return render_template('dashboard.html')
+    return render_template('ui/dashboard.html', active='dashboard')
 
 @app.route('/scene')
 def scene_page():
