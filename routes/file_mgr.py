@@ -69,7 +69,7 @@ def api_upload():
                 (org_id, fname, original_filename, file_path, file_type_ext, file_size, user_id))
             conn.commit()
 
-        url = f'{Config.BASE_URL}/api/files/{fname}'
+        url = f'/api/files/{fname}'  # 相对地址：本地与发布环境通用
         return jsonify({'success': True, 'url': url})
     except Exception as e:
         logger.error(f"文件上传失败: {e}", exc_info=True)
