@@ -119,6 +119,19 @@
     }).catch(function (e) { UI.toast(e.message, 'err'); });
   }
 
+  /* 附件单元格：显示原始名称、大小与下载 / 预览入口 */
+  function fileCell(list) {
+    return list.map(function (it) {
+      if (!it || !it.upload_id) return UI.esc(typeof it === 'string' ? it : JSON.stringify(it));
+      var links = '<a class="link" href="/api/form-uploads/' + it.upload_id + '/download">下载</a>';
+      if (it.ext === 'jpg' || it.ext === 'png' || it.ext === 'webp') {
+        links += ' <a class="link" href="/api/form-uploads/' + it.upload_id + '/preview" target="_blank" rel="noopener">预览</a>';
+      }
+      var kb = Math.max(1, Math.round((it.size || 0) / 1024));
+      return '<div>' + UI.esc(it.name || '') + ' <span class="muted">' + kb + ' KB</span> ' + links + '</div>';
+    }).join('');
+  }
+
   /* ---------- 表单 ---------- */
   function renderForms() {
     var p = el('panel');
@@ -157,7 +170,8 @@
                 return '<tr><td>' + UI.esc(UI.time(s.created_at)) + '</td><td>' + UI.esc(s.code_title || '') + '</td>' +
                   fields.map(function (f) {
                     var v = s.payload ? s.payload[f.key] : '';
-                    return '<td>' + UI.esc(typeof v === 'object' ? JSON.stringify(v) : (v === undefined ? '' : v)) + '</td>';
+                    if (Array.isArray(v)) return '<td>' + fileCell(v) + '</td>';
+                    return '<td>' + UI.esc(v === undefined || v === null ? '' : v) + '</td>';
                   }).join('') + '</tr>';
               }).join('') + '</tbody></table></div>';
           }).catch(function (e) { dr.body.innerHTML = '<div class="muted">' + UI.esc(e.message) + '</div>'; });
@@ -169,15 +183,16 @@
   function fieldRowHtml(i) {
     return '<div class="row" data-row="' + i + '" style="gap:8px;margin-bottom:8px">' +
       '<input class="input" data-k="label" placeholder="字段标题" style="max-width:180px" value="' + UI.esc(state.formFields[i].label || '') + '">' +
-      '<select class="select" data-k="type" style="max-width:140px">' +
+      '<select class="select" data-k="type" style="max-width:120px">' +
       FIELD_TYPES.map(function (t) { return '<option value="' + t[0] + '"' + (state.formFields[i].type === t[0] ? ' selected' : '') + '>' + t[1] + '</option>'; }).join('') +
       '</select>' +
       '<label class="row" style="gap:4px"><input type="checkbox" data-k="required"' + (state.formFields[i].required ? ' checked' : '') + '> 必填</label>' +
+      '<input class="input" data-k="options" placeholder="选项，逗号分隔（选择类字段）" style="max-width:200px" value="' + UI.esc((state.formFields[i].options || []).join(',')) + '">' +
       '<button class="btn btn-sm btn-danger" data-del="' + i + '">删除</button></div>';
   }
 
   function renderFormBuilder() {
-    state.formFields = [{ label: '', type: 'text', required: false }];
+    state.formFields = [{ label: '', type: 'text', required: false, options: '' }];
     var ov = UI.modal({
       title: '新建表单',
       bodyHtml:
@@ -191,9 +206,11 @@
         ov2.querySelectorAll('#fm-fields [data-row]').forEach(function (r) {
           var label = r.querySelector('[data-k="label"]').value.trim();
           if (!label) return;
+          var rawOpts = (r.querySelector('[data-k="options"]').value || '').trim();
           rows.push({
             label: label, type: r.querySelector('[data-k="type"]').value,
-            required: r.querySelector('[data-k="required"]').checked, key: 'f' + (rows.length + 1)
+            required: r.querySelector('[data-k="required"]').checked, key: 'f' + (rows.length + 1),
+            options: rawOpts ? rawOpts.split(',').map(function (x) { return x.trim(); }).filter(Boolean) : []
           });
         });
         if (!name) { UI.toast('表单名称不能为空', 'err'); return false; }
@@ -224,7 +241,7 @@
     }
     paint();
     ov.querySelector('#fm-add').addEventListener('click', function () {
-      state.formFields.push({ label: '', type: 'text', required: false });
+      state.formFields.push({ label: '', type: 'text', required: false, options: '' });
       paint();
     });
   }

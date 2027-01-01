@@ -128,6 +128,26 @@ window.UI = (function () {
       (actionHtml || '') + '</div>';
   };
 
+  /* 为表格单元格写入表头标签，供移动端列表视图使用 */
+  UI.decorateTables = function (root) {
+    (root || document).querySelectorAll('table.table').forEach(function (t) {
+      var heads = [];
+      t.querySelectorAll('thead th').forEach(function (th) { heads.push((th.textContent || '').trim()); });
+      if (!heads.length) return;
+      t.querySelectorAll('tbody tr').forEach(function (tr) {
+        tr.querySelectorAll('td').forEach(function (td, i) {
+          if (!td.hasAttribute('data-label')) td.setAttribute('data-label', heads[i] || '');
+        });
+      });
+    });
+  };
+
+  function watchTables() {
+    UI.decorateTables();
+    var mo = new MutationObserver(function () { UI.decorateTables(); });
+    mo.observe(document.body, { childList: true, subtree: true });
+  }
+
   /* 顶栏：主题切换与会话信息 */
   UI.initShell = function () {
     var toggle = UI.el('theme-toggle');
@@ -151,6 +171,9 @@ window.UI = (function () {
     }).catch(function () {});
   };
 
-  document.addEventListener('DOMContentLoaded', UI.initShell);
+  document.addEventListener('DOMContentLoaded', function () {
+    UI.initShell();
+    watchTables();
+  });
   return UI;
 })();

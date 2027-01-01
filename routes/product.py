@@ -8,6 +8,7 @@ API 统一前缀：/api/product/
 """
 import io
 import json
+import logging
 import datetime
 import base64
 
@@ -22,6 +23,7 @@ from routes.qrkit.render import render_png
 from routes.qrkit.api import _clean_options
 
 product_bp = Blueprint('product', __name__)
+log = logging.getLogger(__name__)
 
 WRITE_ROLES = ('org_admin', 'super_admin', 'editor')
 
@@ -76,6 +78,15 @@ def _statuses(conn, org_id):
     c = conn.cursor()
     c.execute('SELECT id, name, color, sort_order FROM code_statuses WHERE org_id=? ORDER BY sort_order, id', (org_id,))
     return [dict(r) for r in c.fetchall()]
+
+
+LEGACY_STATUS = {'normal': '正常', 'disabled': '已停用', 'expired': '已过期'}
+
+
+def _status_name(value):
+    """把旧数据里的英文状态映射成界面展示用的中文状态。"""
+    v = value or 'normal'
+    return LEGACY_STATUS.get(str(v), str(v))
 
 
 def _add_event(c, qrcode_id, org_id, kind, title, detail=None, meta=None):
@@ -252,7 +263,7 @@ def api_overview():
         for r in c.fetchall():
             recent.append({
                 'id': r['id'], 'title': r['title'], 'short_code': r['uuid_short'],
-                'scan_count': r['scan_count'] or 0, 'status': r['current_status'] or 'normal',
+                'scan_count': r['scan_count'] or 0, 'status': _status_name(r['current_status']),
                 'kind': 'dynamic' if r['dynamic_link_id'] else 'static',
                 'type': _type_of(r), 'created_at': r['created_at'],
             })
@@ -321,7 +332,7 @@ def api_codes():
         for r in c.fetchall():
             items.append({
                 'id': r['id'], 'title': r['title'], 'short_code': r['uuid_short'],
-                'scan_count': r['scan_count'] or 0, 'status': r['current_status'] or 'normal',
+                'scan_count': r['scan_count'] or 0, 'status': _status_name(r['current_status']),
                 'kind': 'dynamic' if r['dynamic_link_id'] else 'static',
                 'type': _type_of(r),
                 'created_at': r['created_at'], 'updated_at': r['updated_at'],
@@ -437,7 +448,7 @@ def api_code_detail(qid):
             'kind': 'dynamic' if row['dynamic_link_id'] else 'static',
             'type': _type_of(row), 'payload': payload,
             'scan_count': row['scan_count'] or 0,
-            'status': row['current_status'] or 'normal',
+            'status': _status_name(row['current_status']),
             'created_at': row['created_at'], 'updated_at': row['updated_at'],
         },
         'qr_data_uri': data_uri,
@@ -699,6 +710,9 @@ def api_forms():
                 'options': f.get('options') or [],
                 'default': f.get('default') or '',
                 'show_if': f.get('show_if') or None,
+                'accept': [str(x).lower().lstrip('.') for x in (f.get('accept') or [])],
+                'max_files': int(f.get('max_files') or 0) or None,
+                'max_size_mb': float(f.get('max_size_mb') or 0) or None,
             })
         schema = {'fields': cleaned, 'success_text': (data.get('success_text') or '提交成功').strip()}
         with get_db() as conn:
@@ -752,7 +766,25 @@ def api_form_submissions(fid):
             rows.append({
                 'id': r['id'], 'qrcode_id': r['qrcode_id'], 'code_title': r['code_title'] or '',
                 'payload': payload, 'created_at': r['created_at'], 'gps': r['gps_location'],
+                'attachments': [],
             })
+        ids = [r['id'] for r in rows]
+        if ids:
+            ph = ','.join('?' * len(ids))
+            c.execute('SELECT id, submission_id, field_key, original_name, mime, ext, size, status,'
+                      ' uploaded_at FROM upload_files WHERE submission_id IN (' + ph + ') ORDER BY id', ids)
+            by_sub = {}
+            for a in c.fetchall():
+                by_sub.setdefault(a['submission_id'], []).append({
+                    'id': a['id'], 'field_key': a['field_key'], 'name': a['original_name'],
+                    'mime': a['mime'], 'ext': a['ext'], 'size': a['size'],
+                    'status': a['status'], 'uploaded_at': a['uploaded_at'],
+                    'download_url': '/api/form-uploads/%d/download' % a['id'],
+                    'preview_url': '/api/form-uploads/%d/preview' % a['id'],
+                    'is_image': a['ext'] in ('jpg', 'png', 'webp'),
+                })
+            for r in rows:
+                r['attachments'] = by_sub.get(r['id'], [])
     return jsonify({'form': {'id': form['id'], 'name': form['form_name'],
                              'fields': _parse_fields(form['schema_json'])},
                     'items': rows})
@@ -1108,7 +1140,7 @@ def api_public_code(short_code):
         timeline = [dict(r) for r in c.fetchall()]
 
     return jsonify({
-        'title': row['title'], 'status': row['current_status'] or 'normal',
+        'title': row['title'], 'status': _status_name(row['current_status']),
         'statuses': statuses, 'blocks': blocks, 'forms': forms, 'timeline': timeline,
         'updated_at': row['updated_at'],
     })
@@ -1116,12 +1148,16 @@ def api_public_code(short_code):
 
 @product_bp.route('/api/product/public/<short_code>/submit', methods=['POST'])
 def api_public_submit(short_code):
+    from routes.uploads import verify_uploads, field_limits
+
     data = request.get_json(silent=True) or {}
     form_id = data.get('form_id')
     values = data.get('values') or {}
     gps = data.get('gps')
     if not isinstance(values, dict):
         return _err('提交内容格式不正确')
+    now_s = datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+
     with get_db() as conn:
         c = conn.cursor()
         c.execute('SELECT id, org_id FROM qrcodes WHERE uuid_short=? AND COALESCE(is_deleted,0)=0', (short_code,))
@@ -1134,21 +1170,62 @@ def api_public_submit(short_code):
         if not form:
             return _err('表单未关联到当前二维码', 400)
         fields = _parse_fields(form['schema_json'])
+        file_fields = {str(f.get('key')): f for f in fields
+                       if str(f.get('type')) in ('image', 'file', 'camera')}
+
+        payload = {}
         missing = []
         for f in fields:
-            if f.get('required'):
-                v = values.get(f.get('key'))
-                if v in (None, '', []):
-                    missing.append(f.get('label') or f.get('key'))
+            key = str(f.get('key'))
+            if key in file_fields:
+                continue
+            v = values.get(key)
+            if f.get('required') and v in (None, '', []):
+                missing.append(f.get('label') or key)
+            payload[key] = v
         if missing:
             return _err('请填写必填项: ' + '、'.join(missing), 400)
-        c.execute('''INSERT INTO form_submissions (form_id, qrcode_id, payload_data, gps_location)
-                     VALUES (?,?,?,?)''',
-                  (form['id'], code['id'], json.dumps(values, ensure_ascii=False), gps))
-        sid = c.lastrowid
-        _add_event(c, code['id'], code['org_id'], 'form_submit', '收到表单提交',
-                   f'{len(values)} 个字段')
-        conn.commit()
+
+        resolved = {}
+        try:
+            for key, field in file_fields.items():
+                docs = values.get(key)
+                if docs in (None, '', []):
+                    docs = []
+                elif not isinstance(docs, list):
+                    docs = [docs]
+                if not docs:
+                    if field.get('required'):
+                        raise ValueError('请上传「%s」' % (field.get('label') or key))
+                    resolved[key] = []
+                    continue
+                resolved[key] = verify_uploads(c, docs, code, form, key,
+                                               field_limits(field), now_s)
+            for key, rows in resolved.items():
+                payload[key] = [{'upload_id': r['id'], 'name': r['original_name'],
+                                 'size': r['size'], 'mime': r['mime'], 'ext': r['ext']}
+                                for r in rows]
+            c.execute('''INSERT INTO form_submissions (form_id, qrcode_id, payload_data, gps_location)
+                         VALUES (?,?,?,?)''',
+                      (form['id'], code['id'], json.dumps(payload, ensure_ascii=False), gps))
+            sid = c.lastrowid
+            for key, rows in resolved.items():
+                for r in rows:
+                    c.execute('''INSERT INTO form_submission_files (submission_id, upload_id, form_id, field_key)
+                                 VALUES (?,?,?,?)''', (sid, r['id'], form['id'], key))
+                    c.execute("UPDATE upload_files SET status='attached', submission_id=?, "
+                              "attached_at=CURRENT_TIMESTAMP WHERE id=? AND status='temporary'",
+                              (sid, r['id']))
+            _add_event(c, code['id'], code['org_id'], 'form_submit', '收到表单提交',
+                       '%d 个字段，%d 个附件' % (len(payload), sum(len(v) for v in resolved.values())))
+            conn.commit()
+        except ValueError as e:
+            conn.rollback()
+            return _err(str(e), 400)
+        except Exception as e:
+            conn.rollback()
+            log.exception('表单提交失败: %s', e)
+            return _err('提交失败，请稍后重试', 500)
     return jsonify({'success': True, 'id': sid})
 
 

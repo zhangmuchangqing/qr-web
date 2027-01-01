@@ -1,5 +1,7 @@
 # 智码云 SmartCode
 
+**代码仓库**：[https://github.com/zhangmuchangqing/qr-web](https://github.com/zhangmuchangqing/qr-web)
+
 > 以二维码为业务入口的数字化运营平台 —— 生成、内容发布、表单采集、业务管理与数据分析一体。
 
 用户扫一次二维码，可以打开一张会持续更新的内容页、填写一张表单、提交一次巡检或报修，也可以被纳入资产台账。平台把这些动作串起来：**创建 → 配置 → 发布 → 扫码交互 → 数据沉淀 → 分析**。

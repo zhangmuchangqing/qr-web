@@ -48,6 +48,22 @@
   .err { border:1px solid var(--border); border-radius:6px; padding:20px; text-align:center; }
   .err h1 { font-size:18px; margin:0 0 6px; }
   a { color:var(--info); word-break:break-all; }
+  .form-msg { min-height:18px; color:var(--err); font-size:13px; margin:0 0 8px; }
+  .upload { display:flex; flex-direction:column; gap:8px; }
+  .up-items { display:flex; flex-direction:column; gap:8px; }
+  .up-item { display:flex; align-items:center; gap:10px; border:1px solid var(--border);
+             border-radius:4px; padding:10px 12px; font-size:14px; }
+  .up-name { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .up-size { color:var(--text3); font-size:12px; flex:none; }
+  .up-state { font-size:12px; flex:none; color:var(--text2); }
+  .up-state.done { color:var(--ok); }
+  .up-state.error { color:var(--err); }
+  .up-link { background:none; border:none; color:var(--text); text-decoration:underline;
+             font-size:12px; padding:6px 4px; cursor:pointer; min-height:36px; }
+  .up-btn { display:flex; align-items:center; justify-content:center; height:46px;
+            border:1px dashed var(--border); border-radius:4px; font-size:15px; cursor:pointer; }
+  .up-btn input[type=file] { display:none; }
+  .up-hint { font-size:12px; color:var(--text3); line-height:1.5; }
   .stack { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
 </style>
 </head>
@@ -63,7 +79,7 @@
   {% endif %}
 </div>
 <script src="/static/csrf.js"></script>
-<script src="/static/ui/scan.js"></script>
 <script>window.__SCAN_CODE__ = "{{ short_code }}";</script>
+<script src="/static/ui/scan.js"></script>
 </body>
 </html>

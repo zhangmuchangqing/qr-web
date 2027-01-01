@@ -1,0 +1,87 @@
+{% extends "ui/base.html" %}
+{% block title %}生成器 · 智码云{% endblock %}
+{% block crumb %}生成器{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>二维码生成器</h1>
+    <p>不登录、不保存，直接出码；需要长期管理请到 <a class="link" href="/codes">二维码</a></p>
+  </div>
+  <div class="head-actions">
+    <button class="btn btn-sm btn-primary" data-mode="single">单条生成</button>
+    <button class="btn btn-sm" data-mode="batch">批量生成</button>
+  </div>
+</div>
+
+<div id="gen-single" class="gen-layout">
+  <div class="card">
+    <div class="card-title">内容类型</div>
+    <div class="row" id="type-grid"></div>
+
+    <div class="card-title mt">内容</div>
+    <div class="grid" style="gap:12px" id="form-fields"></div>
+
+    <div class="card-title mt">样式</div>
+    <div class="field-row">
+      <div class="field"><label>前景色</label><input class="input" type="color" id="fill" value="#000000" style="height:34px;padding:2px"></div>
+      <div class="field"><label>背景色</label><input class="input" type="color" id="back" value="#ffffff" style="height:34px;padding:2px"></div>
+      <div class="field"><label>纠错级别</label>
+        <select class="select" id="ec"><option value="L">L（7%）</option><option value="M" selected>M（15%）</option><option value="Q">Q（25%）</option><option value="H">H（30%）</option></select>
+      </div>
+      <div class="field"><label>码点形状</label>
+        <select class="select" id="style"><option value="square">方形</option><option value="rounded">圆角</option></select>
+      </div>
+      <div class="field"><label>尺寸</label>
+        <select class="select" id="size"><option value="300">300 px</option><option value="600" selected>600 px</option><option value="1200">1200 px</option></select>
+      </div>
+      <div class="field"><label>边距</label>
+        <select class="select" id="border"><option value="2">2</option><option value="4" selected>4</option><option value="6">6</option><option value="8">8</option></select>
+      </div>
+    </div>
+    <div class="field mt"><label>中心 Logo（可选，建议方形 PNG）</label>
+      <input class="input" type="file" id="logo" accept="image/*">
+    </div>
+    <label class="row mt" style="gap:6px"><input type="checkbox" id="transparent"> 透明背景（仅 PNG 生效）</label>
+  </div>
+
+  <div class="card gen-preview">
+    <div class="card-title">实时预览</div>
+    <div id="qr-box" style="display:flex;align-items:center;justify-content:center;min-height:280px;border:1px solid var(--border);border-radius:var(--radius)">
+      <span class="muted" id="qr-hint">填写内容后自动生成</span>
+    </div>
+    <div class="muted mono mt" id="payload" style="word-break:break-all;min-height:20px">—</div>
+    <div class="row mt">
+      <button class="btn btn-primary" id="dl-png">下载 PNG</button>
+      <button class="btn" id="dl-svg">下载 SVG</button>
+      <button class="btn" id="dl-pdf">下载 PDF</button>
+    </div>
+    <div class="muted" style="margin-top:8px">用手机相机或扫码工具验证可扫性；内容较长时把纠错级别提到 Q 或 H。</div>
+  </div>
+</div>
+
+<div id="gen-batch" class="gen-layout hidden">
+  <div class="card">
+    <div class="card-title">批量内容（每行一条，首列为类型，其后按字段顺序）</div>
+    <textarea class="textarea" id="batch-input" rows="12" placeholder="url,https://example.com
+text,你好世界
+wifi,MyHome,password123,WPA"></textarea>
+    <div class="muted mt">字段顺序：url→url；text→text；email→email,subject,body；vcard→name,phone,email,company,title；wifi→ssid,password,security；sms→phone,body；tel→phone；geo→lat,lng；event→summary,start,end,location,description；app→platform,identifier</div>
+    <div class="row mt">
+      <select class="select" id="batch-format" style="max-width:160px">
+        <option value="png">PNG（ZIP）</option>
+        <option value="svg">SVG（ZIP）</option>
+        <option value="pdf">PDF（ZIP）</option>
+      </select>
+      <button class="btn btn-primary" id="batch-run">批量生成并下载 ZIP</button>
+    </div>
+  </div>
+  <div class="card gen-preview">
+    <div class="card-title">批量结果</div>
+    <div id="batch-result" class="muted">尚未生成。单次最多 100 条，失败条目会在 ZIP 的 README.txt 里标注并跳过。</div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>window.QR_TYPES = {{ types | tojson | safe }};</script>
+<script src="/static/ui/generator.js"></script>
+{% endblock %}

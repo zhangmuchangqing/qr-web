@@ -1104,6 +1104,45 @@ def init_db():
             FOREIGN KEY(org_id) REFERENCES organizations(id)
         )''')
 
+        # 51. upload_files：表单附件（临时上传 → 提交后关联）
+        c.execute('''CREATE TABLE IF NOT EXISTS upload_files (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            token TEXT UNIQUE NOT NULL,
+            org_id INTEGER NOT NULL,
+            qrcode_id INTEGER,
+            form_id INTEGER,
+            field_key TEXT,
+            original_name TEXT,
+            stored_name TEXT NOT NULL,
+            rel_path TEXT NOT NULL,
+            ext TEXT,
+            mime TEXT,
+            size INTEGER DEFAULT 0,
+            sha256 TEXT,
+            status TEXT DEFAULT 'temporary',
+            submission_id INTEGER,
+            uploaded_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            expires_at TIMESTAMP,
+            attached_at TIMESTAMP,
+            deleted_at TIMESTAMP,
+            created_by INTEGER
+        )''')
+        c.execute('CREATE INDEX IF NOT EXISTS idx_upload_files_token ON upload_files(token)')
+        c.execute('CREATE INDEX IF NOT EXISTS idx_upload_files_scope ON upload_files(qrcode_id, form_id, field_key)')
+        c.execute('CREATE INDEX IF NOT EXISTS idx_upload_files_status ON upload_files(status, expires_at)')
+        c.execute('CREATE INDEX IF NOT EXISTS idx_upload_files_submission ON upload_files(submission_id)')
+
+        # 52. form_submission_files：附件与提交记录的归属关系
+        c.execute('''CREATE TABLE IF NOT EXISTS form_submission_files (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            submission_id INTEGER NOT NULL,
+            upload_id INTEGER NOT NULL UNIQUE,
+            form_id INTEGER,
+            field_key TEXT,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )''')
+        c.execute('CREATE INDEX IF NOT EXISTS idx_submission_files_submission ON form_submission_files(submission_id)')
+
         conn.commit()
 
     logger.info("数据库初始化完成（所有表和索引已就绪）")
